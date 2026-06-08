@@ -1,0 +1,68 @@
+/* Alignly — Overlay Styles */
+
+/* ── Overlay container (full-screen, pointer-events: none so it never blocks clicks) ── */
+#excalidraw-gl-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+  overflow: hidden;
+}
+
+#excalidraw-gl-overlay svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ── Status toast badge ──────────────────────────────────────────────────── */
+#excalidraw-gl-badge {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(10, 10, 16, 0.93);
+  border: 1px solid rgba(255, 90, 90, 0.35);
+  color: #f0f0f5;
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 5px 14px;
+  border-radius: 20px;
+  z-index: 100000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#excalidraw-gl-badge.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#excalidraw-gl-badge.disabled {
+  opacity: 0.35;
+  transform: translateX(-50%) translateY(0);
+  border-color: rgba(255, 255, 255, 0.12);
+  filter: grayscale(0.6);
+}
+
+#excalidraw-gl-badge .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #4ADE80;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: middle;
+  box-shadow: 0 0 6px #4ADE80;
+  animation: gl-pulse 2s ease infinite;
+}
+
+@keyframes gl-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}

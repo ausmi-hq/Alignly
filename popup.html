@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alignly</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0D0D12;
+      --surface: #13131A;
+      --border: rgba(255,255,255,0.07);
+      --accent: #FF5A5A;
+      --accent-blue: #4A9EFF;
+      --text: #F0F0F5;
+      --text-muted: #8888A0;
+    }
+
+    body {
+      width: 260px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      padding: 14px 16px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .logo {
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(135deg, var(--accent), #FF8C5A);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo svg {
+      width: 14px;
+      height: 14px;
+      fill: white;
+    }
+
+    .title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: 34px;
+    }
+
+    /* Main toggle */
+    .main-toggle-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .toggle-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Custom toggle switch */
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+    }
+
+    .switch input { display: none; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #2A2A38;
+      border-radius: 11px;
+      transition: 0.2s;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      background: #6B6B80;
+      border-radius: 50%;
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(255, 90, 90, 0.3);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: white;
+    }
+
+    /* Settings section */
+    .settings-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .setting-row:last-child { margin-bottom: 0; }
+
+    .setting-name {
+      font-size: 12px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .setting-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .setting-dot.red { background: var(--accent); box-shadow: 0 0 5px rgba(255,90,90,0.5); }
+    .setting-dot.blue { background: var(--accent-blue); box-shadow: 0 0 5px rgba(74,158,255,0.5); }
+    .setting-dot.green { background: #4ADE80; box-shadow: 0 0 5px rgba(74,222,128,0.5); }
+
+    /* Threshold slider */
+    .threshold-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 80px;
+      height: 3px;
+      background: #2A2A38;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 4px rgba(255,90,90,0.4);
+    }
+
+    .threshold-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      min-width: 25px;
+      text-align: right;
+    }
+
+    /* Status bar */
+    .status-bar {
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 6px #4ADE80;
+      animation: pulse 2s ease infinite;
+    }
+
+    .status-indicator.off {
+      background: #555;
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Legend */
+    .legend {
+      padding: 10px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-line {
+      width: 28px;
+      height: 1.5px;
+      flex-shrink: 0;
+    }
+
+    .legend-line.edge {
+      background: repeating-linear-gradient(to right, var(--accent) 0, var(--accent) 5px, transparent 5px, transparent 9px);
+    }
+
+    .legend-line.center {
+      background: repeating-linear-gradient(to right, var(--accent-blue) 0, var(--accent-blue) 8px, transparent 8px, transparent 12px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <svg viewBox="0 0 16 16"><path d="M2 8H14M8 2V14M4 4L12 12M12 4L4 12" stroke="white" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+      </div>
+      <div class="title">Alignly</div>
+    </div>
+    <div class="subtitle">for Excalidraw</div>
+  </div>
+
+  <div class="main-toggle-section">
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Enable Guidelines</div>
+        <div class="toggle-sub">Show guides while dragging elements</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="mainToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="section-title">Guide Types</div>
+
+    <div class="setting-row">
+      <div class="setting-name">
+        <div class="setting-dot red"></div>
+        Edge alignment
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="edgeToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-name">
+        <div class="setting-dot blue"></div>
+        Center alignment
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="centerToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-name">
+        <div class="setting-dot green"></div>
+        Spacing labels
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="spacingToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="section-title">Snap Threshold</div>
+    <div class="setting-row">
+      <div class="setting-name" style="color: var(--text-muted); font-size: 11px;">
+        Trigger distance
+      </div>
+      <div class="threshold-control">
+        <input type="range" id="threshSlider" min="3" max="16" value="6" />
+        <span class="threshold-val" id="threshVal">6px</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="section-title">Visual Customization</div>
+    <div class="setting-row">
+      <div class="setting-name" style="color: var(--text-muted); font-size: 11px;">
+        Line width
+      </div>
+      <div class="threshold-control">
+        <input type="range" id="lineWidthSlider" min="1" max="5" step="0.5" value="2" />
+        <span class="threshold-val" id="lineWidthVal">2.0px</span>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-name" style="color: var(--text-muted); font-size: 11px;">
+        Line padding
+      </div>
+      <div class="threshold-control">
+        <input type="range" id="linePaddingSlider" min="10" max="100" step="5" value="40" />
+        <span class="threshold-val" id="linePaddingVal">40px</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-line edge"></div>
+      Edge / corner alignment
+    </div>
+    <div class="legend-item">
+      <div class="legend-line center"></div>
+      Center axis alignment
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-indicator" id="statusDot"></div>
+    <span class="status-text" id="statusText">Active on Excalidraw</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

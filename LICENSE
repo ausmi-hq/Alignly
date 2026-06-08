@@ -1,0 +1,17 @@
+Alignly License (Contribution and Personal Use Only)
+
+Copyright (c) 2026 Alignly Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted solely for the purpose of contributing to the official Alignly repository (via Pull Requests) or for personal, local evaluation.
+
+Subject to the following conditions:
+
+1. PERSONAL AND CONTRIBUTION USE ONLY: Permission is granted to download, view, and run the Software locally for personal use and to create modifications intended for contribution back to the official Alignly repository.
+
+2. NO COMMERCIAL REDISTRIBUTION OR RE-PUBLISHING: You may not distribute, publish, sublicense, host, or make the Software (or any modified version of it) available on any extension stores (including but not limited to the Chrome Web Store, Firefox Add-ons, Edge Add-ons) or public hosting platforms as a standalone or competing product.
+
+3. NO INTELLECTUAL PROPERTY COPYING: Direct copying of the core design, visual guidelines logic, or unique snapping algorithms of the Software to build a competing browser extension or standalone drawing software is strictly prohibited without the express written permission of the copyright holders.
+
+4. KEEP COPYRIGHT NOTICES: All copies or substantial portions of the Software must retain the above copyright notice, this list of conditions, and the following disclaimer.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

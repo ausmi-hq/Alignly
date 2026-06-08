@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Alignly",
+  "version": "1.1.0",
+  "description": "Smart alignment guidelines and snapping for Excalidraw",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": [
+    "https://excalidraw.com/*",
+    "http://localhost:*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://excalidraw.com/*",
+        "http://localhost:*/*"
+      ],
+      "js": ["src/content.js"],
+      "css": ["src/overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/injected.js"],
+      "matches": [
+        "https://excalidraw.com/*",
+        "http://localhost:*/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
