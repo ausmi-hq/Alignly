@@ -43,17 +43,17 @@
   // ── Theme color palettes ─────────────────────────────────────────────────
   const COLORS = {
     light: {
-      edge:        '#111111',
-      center:      '#0055CC',
-      labelBg:     'rgba(255,255,255,0.92)',
-      labelBorder: '#111111',
+      edge:        '#FF3B30', // Vibrant Red for light mode corner/edge guides
+      center:      '#007AFF', // Vibrant Blue for light mode center axis guides
+      labelBg:     'rgba(255,255,255,0.94)',
+      labelBorder: '#FF3B30', // Matches edge guide color
       labelText:   '#111111',
     },
     dark: {
-      edge:        '#FF5A5A',
-      center:      '#4A9EFF',
-      labelBg:     'rgba(14,14,20,0.90)',
-      labelBorder: '#FF5A5A',
+      edge:        '#FF453A', // Vivid glowing Red for dark mode corner/edge guides
+      center:      '#0A84FF', // Vivid glowing Blue for dark mode center axis guides
+      labelBg:     'rgba(14,14,20,0.92)',
+      labelBorder: '#FF453A', // Matches edge guide color
       labelText:   '#ffffff',
     },
   };

@@ -13,8 +13,8 @@
       --bg: #0D0D12;
       --surface: #13131A;
       --border: rgba(255,255,255,0.07);
-      --accent: #FF5A5A;
-      --accent-blue: #4A9EFF;
+      --accent: #FF3B30;
+      --accent-blue: #007AFF;
       --text: #F0F0F5;
       --text-muted: #8888A0;
     }
@@ -182,8 +182,8 @@
       flex-shrink: 0;
     }
 
-    .setting-dot.red { background: var(--accent); box-shadow: 0 0 5px rgba(255,90,90,0.5); }
-    .setting-dot.blue { background: var(--accent-blue); box-shadow: 0 0 5px rgba(74,158,255,0.5); }
+    .setting-dot.red { background: var(--accent); box-shadow: 0 0 5px rgba(255,59,48,0.5); }
+    .setting-dot.blue { background: var(--accent-blue); box-shadow: 0 0 5px rgba(0,122,255,0.5); }
     .setting-dot.green { background: #4ADE80; box-shadow: 0 0 5px rgba(74,222,128,0.5); }
 
     /* Threshold slider */
@@ -195,6 +195,7 @@
 
     input[type="range"] {
       -webkit-appearance: none;
+      appearance: none;
       width: 80px;
       height: 3px;
       background: #2A2A38;
@@ -205,6 +206,7 @@
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
+      appearance: none;
       width: 12px;
       height: 12px;
       background: var(--accent);
