@@ -789,14 +789,12 @@
   function tryInit(attempt) {
     api = findExcalidrawAPI();
     if (api) {
-      console.log('[Alignly] Excalidraw API discovered and initialized.');
       post({ type: 'API_READY' });
       return;
     }
 
     const scene = readScene();
     if (scene !== null) {
-      console.log('[Alignly] Excalidraw scene found (localStorage fallback).');
       post({ type: 'API_READY' });
 
       if (attempt < 30) {
@@ -808,7 +806,6 @@
     if (attempt < 30) {
       setTimeout(() => tryInit(attempt + 1), 600);
     } else {
-      console.warn('[Alignly] Init timeout. Ready to initialize on first interaction.');
       post({ type: 'API_READY' });
     }
   }

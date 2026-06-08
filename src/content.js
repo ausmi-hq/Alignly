@@ -157,7 +157,6 @@
     svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     overlayEl.appendChild(svgEl);
     document.body.appendChild(overlayEl);
-    console.log('[Alignly] SVG overlay layer injected into DOM.');
   }
 
   function injectBadge() {
@@ -167,7 +166,6 @@
     badgeEl.innerHTML = '<span class="dot"></span>Alignly';
     document.body.appendChild(badgeEl);
     updateBadgeState(SETTINGS.enabled);
-    console.log('[Alignly] Status badge widget injected into DOM.');
   }
 
   function updateBadgeState(enabled) {
