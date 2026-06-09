@@ -797,14 +797,14 @@
     if (scene !== null) {
       post({ type: 'API_READY' });
 
-      if (attempt < 30) {
-        setTimeout(() => tryInit(attempt + 1), 1000);
+      if (attempt < 120) {
+        setTimeout(() => tryInit(attempt + 1), 250);
       }
       return;
     }
 
-    if (attempt < 30) {
-      setTimeout(() => tryInit(attempt + 1), 600);
+    if (attempt < 120) {
+      setTimeout(() => tryInit(attempt + 1), 250);
     } else {
       post({ type: 'API_READY' });
     }

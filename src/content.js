@@ -33,6 +33,7 @@
   let svgEl        = null;
   let badgeEl      = null;
   let initRetries  = 0;
+  let isApiReady   = false;
 
   // ── Load and initialize saved settings ───────────────────────────────────
   chrome.storage.sync.get(['defaults_initialized_v2'], (initRes) => {
@@ -92,6 +93,7 @@
     if (msg.type === 'TOGGLE') {
       SETTINGS.enabled = msg.enabled;
       updateBadgeState(SETTINGS.enabled);
+      if (SETTINGS.enabled) showBadge('✓ Alignly Active', 3000);
       postToPage({ type: 'UPDATE_SETTINGS', settings: SETTINGS });
     }
     if (msg.type === 'SETTINGS') {
@@ -114,7 +116,8 @@
     if (!msg || msg._gl !== POST_ID) return;
 
     if (msg.type === 'API_READY') {
-      showBadge('✓ Alignly Active', 3000);
+      isApiReady = true;
+      if (badgeEl) showBadge('✓ Alignly Active', 3000);
       postToPage({ type: 'UPDATE_SETTINGS', settings: SETTINGS });
     }
   });
@@ -166,6 +169,9 @@
     badgeEl.innerHTML = '<span class="dot"></span>Alignly';
     document.body.appendChild(badgeEl);
     updateBadgeState(SETTINGS.enabled);
+    if (isApiReady && SETTINGS.enabled) {
+      showBadge('✓ Alignly Active', 3000);
+    }
   }
 
   function updateBadgeState(enabled) {

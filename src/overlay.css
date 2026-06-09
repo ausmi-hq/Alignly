@@ -44,10 +44,11 @@
 }
 
 #excalidraw-gl-badge.disabled {
-  opacity: 0.35;
-  transform: translateX(-50%) translateY(0);
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
   border-color: rgba(255, 255, 255, 0.12);
   filter: grayscale(0.6);
+  pointer-events: none;
 }
 
 #excalidraw-gl-badge .dot {
