@@ -45,6 +45,7 @@
     light: {
       edge:        '#FF3B30', // Vibrant Red for light mode corner/edge guides
       center:      '#007AFF', // Vibrant Blue for light mode center axis guides
+      spacing:     '#E01E5A', // Rich pink-red for spacing measurement lines
       labelBg:     'rgba(255,255,255,0.94)',
       labelBorder: '#FF3B30', // Matches edge guide color
       labelText:   '#111111',
@@ -52,6 +53,7 @@
     dark: {
       edge:        '#FF453A', // Vivid glowing Red for dark mode corner/edge guides
       center:      '#0A84FF', // Vivid glowing Blue for dark mode center axis guides
+      spacing:     '#FF375F', // Vivid pink-red for dark mode spacing measurement lines
       labelBg:     'rgba(14,14,20,0.92)',
       labelBorder: '#FF453A', // Matches edge guide color
       labelText:   '#ffffff',
@@ -165,22 +167,66 @@
   }
 
   // ── Bounding Box & Visibility helpers ────────────────────────────────────
+  function rotatePoint(px, py, cx, cy, angle) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const dx = px - cx;
+    const dy = py - cy;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos,
+    };
+  }
+
+  function getElementBBox(el) {
+    let lx, ly, rx, ry;
+    if (el.points && el.points.length > 1) {
+      const xs = el.points.map(p => (el.x || 0) + p[0]);
+      const ys = el.points.map(p => (el.y || 0) + p[1]);
+      lx = Math.min(...xs);
+      ly = Math.min(...ys);
+      rx = Math.max(...xs);
+      ry = Math.max(...ys);
+    } else {
+      lx = el.x || 0;
+      ly = el.y || 0;
+      rx = lx + (el.width || 0);
+      ry = ly + (el.height || 0);
+    }
+
+    const w = rx - lx;
+    const h = ry - ly;
+
+    if (el.angle && el.angle !== 0) {
+      const cx = lx + w / 2;
+      const cy = ly + h / 2;
+      const corners = [
+        rotatePoint(lx, ly, cx, cy, el.angle),
+        rotatePoint(rx, ly, cx, cy, el.angle),
+        rotatePoint(rx, ry, cx, cy, el.angle),
+        rotatePoint(lx, ry, cx, cy, el.angle),
+      ];
+      const xs = corners.map(p => p.x);
+      const ys = corners.map(p => p.y);
+      return {
+        x: Math.min(...xs),
+        y: Math.min(...ys),
+        w: Math.max(...xs) - Math.min(...xs),
+        h: Math.max(...ys) - Math.min(...ys),
+      };
+    }
+    return { x: lx, y: ly, w, h };
+  }
+
   function getBBox(els) {
+    if (els.length === 0) return { x: 0, y: 0, w: 0, h: 0 };
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     els.forEach(el => {
-      let lx, ly, rx, ry;
-      if (el.points && el.points.length > 1) {
-        const xs = el.points.map(p => (el.x || 0) + p[0]);
-        const ys = el.points.map(p => (el.y || 0) + p[1]);
-        lx = Math.min(...xs); ly = Math.min(...ys);
-        rx = Math.max(...xs); ry = Math.max(...ys);
-      } else {
-        lx = el.x || 0;  ly = el.y || 0;
-        rx = lx + (el.width  || 0);
-        ry = ly + (el.height || 0);
-      }
-      x0 = Math.min(x0, lx); y0 = Math.min(y0, ly);
-      x1 = Math.max(x1, rx); y1 = Math.max(y1, ry);
+      const box = getElementBBox(el);
+      x0 = Math.min(x0, box.x);
+      y0 = Math.min(y0, box.y);
+      x1 = Math.max(x1, box.x + box.w);
+      y1 = Math.max(y1, box.y + box.h);
     });
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
@@ -191,9 +237,70 @@
     return (el.width > 0 || el.height > 0);
   }
 
+  class SpatialHashGrid {
+    constructor(cellSize = 500) {
+      this.cellSize = cellSize;
+      this.grid = new Map();
+    }
+
+    clear() {
+      this.grid.clear();
+    }
+
+    _getCellKeys(bbox) {
+      const xStart = Math.floor(bbox.x / this.cellSize);
+      const xEnd = Math.floor((bbox.x + bbox.w) / this.cellSize);
+      const yStart = Math.floor(bbox.y / this.cellSize);
+      const yEnd = Math.floor((bbox.y + bbox.h) / this.cellSize);
+
+      const keys = [];
+      for (let x = xStart; x <= xEnd; x++) {
+        for (let y = yStart; y <= yEnd; y++) {
+          keys.push(`${x},${y}`);
+        }
+      }
+      return keys;
+    }
+
+    insert(element, bbox) {
+      const keys = this._getCellKeys(bbox);
+      keys.forEach(key => {
+        if (!this.grid.has(key)) {
+          this.grid.set(key, new Set());
+        }
+        this.grid.get(key).add(element);
+      });
+    }
+
+    query(bbox) {
+      const keys = this._getCellKeys(bbox);
+      const results = new Set();
+      keys.forEach(key => {
+        const cell = this.grid.get(key);
+        if (cell) {
+          cell.forEach(el => results.add(el));
+        }
+      });
+      return Array.from(results);
+    }
+  }
+
+  let spatialGrid = null;
+
+  function buildSpatialGrid(elements, selectedIds) {
+    spatialGrid = new SpatialHashGrid(500);
+    const activeIds = new Set(selectedIds);
+    elements.forEach(el => {
+      if (activeIds.has(el.id) || !isVisible(el)) return;
+      const bbox = getElementBBox(el);
+      spatialGrid.insert(el, bbox);
+    });
+  }
+
   function deduplicateGuides(guides) {
     const seen = new Set();
     return guides.filter(g => {
+      if (g.type === 'spacing') return true;
       const key = g.axis === 'h'
         ? `h${Math.round(g.y)}${g.type}`
         : `v${Math.round(g.x)}${g.type}`;
@@ -215,7 +322,7 @@
       overlay.appendChild(svg);
     }
 
-    const paths = ['gl-edge-lines', 'gl-edge-dots', 'gl-center-lines', 'gl-center-dots'];
+    const paths = ['gl-edge-lines', 'gl-edge-dots', 'gl-center-lines', 'gl-center-dots', 'gl-spacing-lines'];
     paths.forEach(id => {
       let path = svg.querySelector(`#${id}`);
       if (!path) {
@@ -231,7 +338,7 @@
       }
     });
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       const labelId = `gl-label-${i}`;
       let g = svg.querySelector(`#${labelId}`);
       if (!g) {
@@ -265,13 +372,13 @@
     const svg = overlay.querySelector('svg');
     if (!svg) return;
 
-    const paths = ['gl-edge-lines', 'gl-edge-dots', 'gl-center-lines', 'gl-center-dots'];
+    const paths = ['gl-edge-lines', 'gl-edge-dots', 'gl-center-lines', 'gl-center-dots', 'gl-spacing-lines'];
     paths.forEach(id => {
       const path = svg.querySelector(`#${id}`);
       if (path) path.setAttribute('d', '');
     });
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       const g = svg.querySelector(`#gl-label-${i}`);
       if (g) g.style.display = 'none';
     }
@@ -361,23 +468,23 @@
       };
     }
 
-    // Viewport-based target selection
+    // Viewport-based target selection via Spatial Hashing
     const viewWidth = window.innerWidth;
     const viewHeight = window.innerHeight;
     const margin = 100;
 
-    const others = elements.filter(e => {
-      if (activeIds.has(e.id) || !isVisible(e)) return false;
-      const ob = getBBox([e]);
-      const otl = toScreen(ob.x, ob.y);
-      const obr = toScreen(ob.x + ob.w, ob.y + ob.h);
-      return (
-        obr.x >= -margin &&
-        otl.x <= viewWidth + margin &&
-        obr.y >= -margin &&
-        otl.y <= viewHeight + margin
-      );
-    });
+    if (!spatialGrid) {
+      buildSpatialGrid(elements, selectedIds);
+    }
+
+    const sceneViewport = {
+      x: (-margin - cRect.left) / zoom - scrollX,
+      y: (-margin - cRect.top) / zoom - scrollY,
+      w: (viewWidth + 2 * margin) / zoom,
+      h: (viewHeight + 2 * margin) / zoom
+    };
+
+    const others = spatialGrid.query(sceneViewport);
 
     if (others.length === 0) {
       clearSVG();
@@ -390,8 +497,6 @@
 
     let correctionX = null;
     let correctionY = null;
-    let minDiffX = Infinity;
-    let minDiffY = Infinity;
 
     const dsScene = {
       left:   activeBox.x,
@@ -402,43 +507,108 @@
       cy:     activeBox.y + activeBox.h / 2,
     };
 
+    function getDistance2D(boxA, boxB) {
+      const dx = Math.max(0, boxA.x - (boxB.x + boxB.w), boxB.x - (boxA.x + boxA.w));
+      const dy = Math.max(0, boxA.y - (boxB.y + boxB.h), boxB.y - (boxA.y + boxA.h));
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    const candidatesX = [];
+    const candidatesY = [];
+
+    // Smart Spacing state
+    let spacingSnapX = null;
+    let spacingSnapY = null;
+
+    if (SETTINGS.spacingLabels) {
+      const lefts = [];
+      const rights = [];
+      const tops = [];
+      const bottoms = [];
+
+      others.forEach(other => {
+        const ob = getElementBBox(other);
+        
+        // Vertical overlap for horizontal spacing
+        const yOverlap = (ob.y < activeBox.y + activeBox.h && ob.y + ob.h > activeBox.y);
+        if (yOverlap) {
+          if (ob.x + ob.w <= activeBox.x + 5) {
+            lefts.push({ el: other, box: ob });
+          } else if (ob.x >= activeBox.x + activeBox.w - 5) {
+            rights.push({ el: other, box: ob });
+          }
+        }
+
+        // Horizontal overlap for vertical spacing
+        const xOverlap = (ob.x < activeBox.x + activeBox.w && ob.x + ob.w > activeBox.x);
+        if (xOverlap) {
+          if (ob.y + ob.h <= activeBox.y + 5) {
+            tops.push({ el: other, box: ob });
+          } else if (ob.y >= activeBox.y + activeBox.h - 5) {
+            bottoms.push({ el: other, box: ob });
+          }
+        }
+      });
+
+      let minSpacingDistX = Infinity;
+      lefts.forEach(L => {
+        rights.forEach(R => {
+          const idealX = (R.box.x + (L.box.x + L.box.w) - activeBox.w) / 2;
+          const diff = idealX - activeBox.x;
+          if (Math.abs(diff) <= snapThresholdScene) {
+            const dist = getDistance2D(activeBox, L.box) + getDistance2D(activeBox, R.box);
+            if (dist < minSpacingDistX) {
+              minSpacingDistX = dist;
+              spacingSnapX = { diff, L: L.box, R: R.box };
+            }
+          }
+        });
+      });
+
+      let minSpacingDistY = Infinity;
+      tops.forEach(T => {
+        bottoms.forEach(B => {
+          const idealY = (B.box.y + (T.box.y + T.box.h) - activeBox.h) / 2;
+          const diff = idealY - activeBox.y;
+          if (Math.abs(diff) <= snapThresholdScene) {
+            const dist = getDistance2D(activeBox, T.box) + getDistance2D(activeBox, B.box);
+            if (dist < minSpacingDistY) {
+              minSpacingDistY = dist;
+              spacingSnapY = { diff, T: T.box, B: B.box };
+            }
+          }
+        });
+      });
+    }
+
     others.forEach(other => {
-      const ob = getBBox([other]);
-      const os = {
-        left:   ob.x,
-        top:    ob.y,
-        right:  ob.x + ob.w,
-        bottom: ob.y + ob.h,
-        cx:     ob.x + ob.w / 2,
-        cy:     ob.y + ob.h / 2,
-      };
+      const ob = getElementBBox(other);
+      const dist = getDistance2D(activeBox, ob);
 
       // X-axis alignment
       if (SETTINGS.edgeGuides) {
         [
-          [dsScene.left,   os.left  ],
-          [dsScene.right,  os.right ],
-          [dsScene.left,   os.right ],
-          [dsScene.right,  os.left  ],
+          [dsScene.left,   ob.x],
+          [dsScene.right,  ob.x + ob.w],
+          [dsScene.left,   ob.x + ob.w],
+          [dsScene.right,  ob.x],
         ].forEach(([da, db]) => {
           const diff = db - da;
-          if (Math.abs(diff) <= snapThresholdScene && Math.abs(diff) < minDiffX) {
-            minDiffX = Math.abs(diff);
-            correctionX = diff;
+          if (Math.abs(diff) <= snapThresholdScene) {
+            candidatesX.push({ diff, dist, type: 'edge' });
           }
         });
       }
 
       if (SETTINGS.centerGuides) {
         [
-          [dsScene.cx, os.cx   ],
-          [dsScene.cx, os.left ],
-          [dsScene.cx, os.right],
+          [dsScene.cx, ob.x + ob.w / 2],
+          [dsScene.cx, ob.x],
+          [dsScene.cx, ob.x + ob.w],
         ].forEach(([da, db]) => {
           const diff = db - da;
-          if (Math.abs(diff) <= snapThresholdSceneCenter && Math.abs(diff) < minDiffX) {
-            minDiffX = Math.abs(diff);
-            correctionX = diff;
+          if (Math.abs(diff) <= snapThresholdSceneCenter) {
+            candidatesX.push({ diff, dist, type: 'center' });
           }
         });
       }
@@ -446,33 +616,53 @@
       // Y-axis alignment
       if (SETTINGS.edgeGuides) {
         [
-          [dsScene.top,    os.top   ],
-          [dsScene.bottom, os.bottom],
-          [dsScene.top,    os.bottom],
-          [dsScene.bottom, os.top   ],
+          [dsScene.top,    ob.y],
+          [dsScene.bottom, ob.y + ob.h],
+          [dsScene.top,    ob.y + ob.h],
+          [dsScene.bottom, ob.y],
         ].forEach(([da, db]) => {
           const diff = db - da;
-          if (Math.abs(diff) <= snapThresholdScene && Math.abs(diff) < minDiffY) {
-            minDiffY = Math.abs(diff);
-            correctionY = diff;
+          if (Math.abs(diff) <= snapThresholdScene) {
+            candidatesY.push({ diff, dist, type: 'edge' });
           }
         });
       }
 
       if (SETTINGS.centerGuides) {
         [
-          [dsScene.cy, os.cy    ],
-          [dsScene.cy, os.top   ],
-          [dsScene.cy, os.bottom],
+          [dsScene.cy, ob.y + ob.h / 2],
+          [dsScene.cy, ob.y],
+          [dsScene.cy, ob.y + ob.h],
         ].forEach(([da, db]) => {
           const diff = db - da;
-          if (Math.abs(diff) <= snapThresholdSceneCenter && Math.abs(diff) < minDiffY) {
-            minDiffY = Math.abs(diff);
-            correctionY = diff;
+          if (Math.abs(diff) <= snapThresholdSceneCenter) {
+            candidatesY.push({ diff, dist, type: 'center' });
           }
         });
       }
     });
+
+    // Sort candidates by 2D proximity
+    candidatesX.sort((a, b) => {
+      if (Math.abs(a.dist - b.dist) > 0.01) return a.dist - b.dist;
+      return Math.abs(a.diff) - Math.abs(b.diff);
+    });
+    candidatesY.sort((a, b) => {
+      if (Math.abs(a.dist - b.dist) > 0.01) return a.dist - b.dist;
+      return Math.abs(a.diff) - Math.abs(b.diff);
+    });
+
+    if (candidatesX.length > 0) {
+      correctionX = candidatesX[0].diff;
+    } else if (spacingSnapX) {
+      correctionX = spacingSnapX.diff;
+    }
+
+    if (candidatesY.length > 0) {
+      correctionY = candidatesY[0].diff;
+    } else if (spacingSnapY) {
+      correctionY = spacingSnapY.diff;
+    }
 
     // Apply snap to scene (only during manual drag gestures, not key nudges)
     let dx = 0;
@@ -519,7 +709,7 @@
     const guides = [];
 
     others.forEach(other => {
-      const ob = getBBox([other]);
+      const ob = getElementBBox(other);
       const otl = toScreen(ob.x, ob.y);
       const obr = toScreen(ob.x + ob.w, ob.y + ob.h);
       const os = {
@@ -600,6 +790,64 @@
       }
     });
 
+    // Add smart spacing guides if spacingSnapX was active
+    if (spacingSnapX) {
+      const leftGapVal = Math.round(activeBox.x - (spacingSnapX.L.x + spacingSnapX.L.w));
+      const rightGapVal = Math.round(spacingSnapX.R.x - (activeBox.x + activeBox.w));
+      if (Math.abs(leftGapVal - rightGapVal) <= 1 && leftGapVal > 0) {
+        const screenL1 = toScreen(spacingSnapX.L.x + spacingSnapX.L.w, activeBox.y + activeBox.h / 2);
+        const screenL2 = toScreen(activeBox.x, activeBox.y + activeBox.h / 2);
+        const screenR1 = toScreen(activeBox.x + activeBox.w, activeBox.y + activeBox.h / 2);
+        const screenR2 = toScreen(spacingSnapX.R.x, activeBox.y + activeBox.h / 2);
+
+        guides.push({
+          type: 'spacing',
+          axis: 'h',
+          x1: screenL1.x,
+          x2: screenL2.x,
+          y: screenL1.y,
+          gapValue: leftGapVal
+        });
+        guides.push({
+          type: 'spacing',
+          axis: 'h',
+          x1: screenR1.x,
+          x2: screenR2.x,
+          y: screenR1.y,
+          gapValue: rightGapVal
+        });
+      }
+    }
+
+    // Add smart spacing guides if spacingSnapY was active
+    if (spacingSnapY) {
+      const topGapVal = Math.round(activeBox.y - (spacingSnapY.T.y + spacingSnapY.T.h));
+      const bottomGapVal = Math.round(spacingSnapY.B.y - (activeBox.y + activeBox.h));
+      if (Math.abs(topGapVal - bottomGapVal) <= 1 && topGapVal > 0) {
+        const screenT1 = toScreen(activeBox.x + activeBox.w / 2, spacingSnapY.T.y + spacingSnapY.T.h);
+        const screenT2 = toScreen(activeBox.x + activeBox.w / 2, activeBox.y);
+        const screenB1 = toScreen(activeBox.x + activeBox.w / 2, activeBox.y + activeBox.h);
+        const screenB2 = toScreen(activeBox.x + activeBox.w / 2, spacingSnapY.B.y);
+
+        guides.push({
+          type: 'spacing',
+          axis: 'v',
+          y1: screenT1.y,
+          y2: screenT2.y,
+          x: screenT1.x,
+          gapValue: topGapVal
+        });
+        guides.push({
+          type: 'spacing',
+          axis: 'v',
+          y1: screenB1.y,
+          y2: screenB2.y,
+          x: screenB1.x,
+          gapValue: bottomGapVal
+        });
+      }
+    }
+
     const finalGuides = deduplicateGuides(guides);
     drawGuides(finalGuides, ds);
   }
@@ -621,12 +869,27 @@
     let edgeDotsD = '';
     let centerLinesD = '';
     let centerDotsD = '';
+    let spacingLinesD = '';
 
     const radiusEdge = 2 + SETTINGS.lineWidth / 2;
     const radiusCenter = 3 + SETTINGS.lineWidth / 2;
 
     guides.forEach(g => {
-      if (g.axis === 'h') {
+      if (g.type === 'spacing') {
+        if (g.axis === 'h') {
+          // Horizontal line
+          spacingLinesD += `M ${g.x1} ${g.y} L ${g.x2} ${g.y} `;
+          // Ticks at ends
+          spacingLinesD += `M ${g.x1} ${g.y - 4} L ${g.x1} ${g.y + 4} `;
+          spacingLinesD += `M ${g.x2} ${g.y - 4} L ${g.x2} ${g.y + 4} `;
+        } else {
+          // Vertical line
+          spacingLinesD += `M ${g.x} ${g.y1} L ${g.x} ${g.y2} `;
+          // Ticks at ends
+          spacingLinesD += `M ${g.x - 4} ${g.y1} L ${g.x + 4} ${g.y1} `;
+          spacingLinesD += `M ${g.x - 4} ${g.y2} L ${g.x + 4} ${g.y2} `;
+        }
+      } else if (g.axis === 'h') {
         if (g.type === 'center') {
           centerLinesD += `M ${g.x1} ${g.y} L ${g.x2} ${g.y} `;
           centerDotsD += `M ${g.x1} ${g.y} l 0.01 0 M ${g.x2} ${g.y} l 0.01 0 M ${ds.cx} ${g.y} l 0.01 0 `;
@@ -649,11 +912,13 @@
     const elEdgeDots = svg.getElementById('gl-edge-dots');
     const elCenterLines = svg.getElementById('gl-center-lines');
     const elCenterDots = svg.getElementById('gl-center-dots');
+    const elSpacingLines = svg.getElementById('gl-spacing-lines');
 
     if (elEdgeLines) {
       elEdgeLines.setAttribute('d', edgeLinesD);
       elEdgeLines.setAttribute('stroke', C.edge);
       elEdgeLines.setAttribute('stroke-width', SETTINGS.lineWidth);
+      elEdgeLines.setAttribute('stroke-dasharray', '5 4');
     }
     if (elEdgeDots) {
       elEdgeDots.setAttribute('d', edgeDotsD);
@@ -664,16 +929,36 @@
       elCenterLines.setAttribute('d', centerLinesD);
       elCenterLines.setAttribute('stroke', C.center);
       elCenterLines.setAttribute('stroke-width', SETTINGS.lineWidth);
+      elCenterLines.setAttribute('stroke-dasharray', '8 5');
     }
     if (elCenterDots) {
       elCenterDots.setAttribute('d', centerDotsD);
       elCenterDots.setAttribute('stroke', C.center);
       elCenterDots.setAttribute('stroke-width', radiusCenter * 2);
     }
+    if (elSpacingLines) {
+      elSpacingLines.setAttribute('d', spacingLinesD);
+      elSpacingLines.setAttribute('stroke', C.spacing);
+      elSpacingLines.setAttribute('stroke-width', SETTINGS.lineWidth);
+    }
 
     // Distance Spacing Labels calculation
     const labelData = [];
-    if (SETTINGS.spacingLabels) {
+
+    // Push spacing labels first
+    guides.forEach(g => {
+      if (g.type === 'spacing') {
+        labelData.push({
+          x: g.axis === 'h' ? (g.x1 + g.x2) / 2 : g.x,
+          y: g.axis === 'h' ? g.y : (g.y1 + g.y2) / 2,
+          text: `${g.gapValue}px`,
+          isSpacing: true
+        });
+      }
+    });
+
+    // Fallback to normal spacing labels if spacingLabels is enabled and no smart spacing is shown
+    if (SETTINGS.spacingLabels && labelData.length === 0) {
       const hY = [...new Set(guides.filter(g => g.axis === 'h').map(g => g.y))].sort((a, b) => a - b);
       const vX = [...new Set(guides.filter(g => g.axis === 'v').map(g => g.x))].sort((a, b) => a - b);
 
@@ -681,20 +966,22 @@
         labelData.push({
           x: ds.cx + 38,
           y: (hY[0] + hY[1]) / 2,
-          text: `${Math.round(Math.abs(hY[1] - hY[0]))}px`
+          text: `${Math.round(Math.abs(hY[1] - hY[0]))}px`,
+          isSpacing: false
         });
       }
       if (vX.length >= 2) {
         labelData.push({
           x: (vX[0] + vX[1]) / 2,
           y: ds.cy - 22,
-          text: `${Math.round(Math.abs(vX[1] - vX[0]))}px`
+          text: `${Math.round(Math.abs(vX[1] - vX[0]))}px`,
+          isSpacing: false
         });
       }
     }
 
-    // Toggle and position labels
-    for (let i = 0; i < 4; i++) {
+    // Toggle and position labels (max 8 labels)
+    for (let i = 0; i < 8; i++) {
       const g = svg.getElementById(`gl-label-${i}`);
       if (!g) continue;
 
@@ -717,7 +1004,7 @@
           rectEl.setAttribute('width', W);
           rectEl.setAttribute('height', H);
           rectEl.setAttribute('fill', C.labelBg);
-          rectEl.setAttribute('stroke', C.labelBorder);
+          rectEl.setAttribute('stroke', data.isSpacing ? C.spacing : C.labelBorder);
         }
       } else {
         g.style.display = 'none';
@@ -739,6 +1026,7 @@
   document.addEventListener('pointerdown', () => {
     isPointerDown = true;
     hasDragged = false;
+    spatialGrid = null; // Reset spatial hash grid
     cancelClear();
     if (!api) {
       api = findExcalidrawAPI();
@@ -754,6 +1042,7 @@
 
   document.addEventListener('pointerup', () => {
     isPointerDown = false;
+    spatialGrid = null; // Clear spatial hash grid
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
