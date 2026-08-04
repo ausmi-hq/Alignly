@@ -2,13 +2,7 @@
   <img src="./assets/banner.png" alt="Alignly Banner" width="100%">
 </p>
 
-<br>
-
-<p align="center">
-  <img src="./icons/icon128.png" width="96" alt="Alignly Logo">
-</p>
-
-<h1 align="center">Alignly 📐</h1>
+<h1 align="center">Alignly</h1>
 
 <p align="center">
   <strong>Smart Alignment for Excalidraw</strong><br>
