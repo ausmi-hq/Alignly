@@ -2,8 +2,10 @@
   <img src="./assets/banner.png" alt="Alignly Banner" width="100%">
 </p>
 
+<br>
+
 <p align="center">
-  <img src="./icons/icon128.png" alt="Alignly Logo" width="96" height="96">
+  <img src="./icons/icon128.png" width="96" alt="Alignly Logo">
 </p>
 
 <h1 align="center">Alignly 📐</h1>
@@ -14,11 +16,15 @@
 </p>
 
 <p align="center">
-
-[![License: Custom Source-Available](https://img.shields.io/badge/License-Source--Available-red.svg)](LICENSE)
-[![Platform: Chrome Extension Manifest V3](https://img.shields.io/badge/Platform-Chrome%20Extension%20(MV3)-blue.svg)](manifest.json)
-[![Tech: Pure JS & SVG](https://img.shields.io/badge/Tech-Vanilla%20JS%20%26%20SVG-orange.svg)](#tech-stack)
-
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-Source--Available-red.svg">
+  </a>
+  <a href="./manifest.json">
+    <img src="https://img.shields.io/badge/Platform-Chrome%20Extension%20(MV3)-blue.svg">
+  </a>
+  <a href="#tech-stack">
+    <img src="https://img.shields.io/badge/Tech-Vanilla%20JS%20%26%20SVG-orange.svg">
+  </a>
 </p>
 
 ---
